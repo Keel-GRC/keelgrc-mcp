@@ -29,10 +29,16 @@ function fail(message) {
   process.exit(1);
 }
 
+// `--no-key` boots with no KEEL_API_KEY: the server must then offer the public crosswalk
+// tools and nothing else. Without it, a dummy key: every tool must be offered.
+const NO_KEY = process.argv.includes('--no-key');
+const PUBLIC = ['crosswalk_lookup', 'frameworks_list', 'requirement_get'];
+const env = { ...process.env };
+delete env.KEEL_API_KEY;
 const child = spawn(process.execPath, [join(root, 'dist', 'index.js')], {
-  // A dummy key: the server must boot without contacting anything. If it ever
-  // starts making a network call at startup, this test is where that shows up.
-  env: { ...process.env, KEEL_API_KEY: 'smoke-test-not-a-real-key' },
+  // The server must boot without contacting anything; the dataset is fetched on the
+  // first public tool call, never at startup. A network call at boot shows up here.
+  env: NO_KEY ? env : { ...env, KEEL_API_KEY: 'smoke-test-not-a-real-key' },
   stdio: ['pipe', 'pipe', 'pipe'],
 });
 
@@ -94,9 +100,28 @@ setTimeout(() => {
   const tools = list.result?.tools ?? [];
   if (tools.length === 0) fail('the server advertised no tools');
 
+  const names = tools.map((t) => t.name).sort();
+  if (NO_KEY && JSON.stringify(names) !== JSON.stringify(PUBLIC)) {
+    fail(`with no key the server must offer exactly ${PUBLIC.join(', ')}; it offered ${names.join(', ')}`);
+  }
+  if (!NO_KEY && !PUBLIC.every((n) => names.includes(n))) {
+    fail('with a key the server must still offer the public crosswalk tools');
+  }
+
   for (const t of tools) {
-    if (typeof t.name !== 'string' || !t.name.startsWith('keel_')) {
+    if (typeof t.name !== 'string' || !(t.name.startsWith('keel_') || PUBLIC.includes(t.name))) {
       fail(`tool has an unexpected name: ${JSON.stringify(t.name)}`);
+    }
+    // Both the Claude and the ChatGPT directories require these on every tool.
+    if (!t.title || typeof t.annotations?.readOnlyHint !== 'boolean' || typeof t.annotations?.destructiveHint !== 'boolean') {
+      fail(`tool "${t.name}" is missing its title, readOnlyHint or destructiveHint`);
+    }
+    const actions = t.inputSchema?.properties?.action?.enum ?? [];
+    if (actions.includes('delete') && t.annotations.destructiveHint !== true) {
+      fail(`tool "${t.name}" can delete but is not marked destructive`);
+    }
+    if (t.annotations.readOnlyHint && actions.some((a) => !['list', 'get', 'mappings'].includes(a))) {
+      fail(`tool "${t.name}" writes but is marked read-only`);
     }
     if (!t.description || t.description.length < 20) {
       fail(`tool "${t.name}" has no usable description — the model sees only this`);
@@ -107,7 +132,7 @@ setTimeout(() => {
   }
 
   console.log(
-    `smoke: ok — keelgrc-mcp ${reported} initialised over stdio and advertised ${tools.length} tools`,
+    `smoke: ok — keelgrc-mcp ${reported} initialized over stdio${NO_KEY ? ' with no key' : ''} and advertised ${tools.length} tools`,
   );
   process.exit(0);
 }, TIMEOUT_MS / 5);
