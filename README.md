@@ -1,21 +1,40 @@
 # keelgrc-mcp
 
 A **Model Context Protocol (MCP) server** for Keel. Point any MCP client (Claude
-Desktop, Claude Code, Cursor) at it and drive your compliance program in natural
-language: "what's my ISO 27001 readiness?", "list controls still in gap", "open a
+Desktop, Claude Code, Cursor) at it and ask which controls satisfy SOC 2 and ISO 27001
+together, with no account. Add a Keel API key and drive your compliance program in
+natural language: "what's my ISO 27001 readiness?", "list controls still in gap", "open a
 task to rotate our TLS certs."
 
 Docs: <https://docs.keelgrc.com/api-mcp/mcp-server/> · Open source: <https://keelgrc.com/open-source/>
 
 ```bash
-KEEL_API_KEY=your_key npx keelgrc-mcp
+npx keelgrc-mcp                          # crosswalk tools, no account
+KEEL_API_KEY=your_key npx keelgrc-mcp    # crosswalk tools and your workspace
 ```
+
+Or connect a remote MCP client to `https://app.keelgrc.com/mcp` (open) or
+`https://app.keelgrc.com/mcp/workspace` (sign-in required).
+
+## Crosswalk tools (no account)
+
+Three read-only tools answer from Keel's [open crosswalk dataset](https://gitlab.com/ChrisBrock/compliance-crosswalks)
+(CC BY 4.0), fetched from `https://keelgrc.com/open-data/compliance-crosswalks.json` on
+first use.
+
+| Tool | Answers |
+|------|---------|
+| `frameworks_list` | The frameworks in the dataset, with each one's key |
+| `crosswalk_lookup` | The Keel controls two frameworks share, with the clause refs on each side |
+| `requirement_get` | The Keel controls mapped to one clause, and what else each one satisfies |
+
+They return clause refs only, never a standard's own text.
 
 It's a thin wrapper over the Keel public API (`/api/v1`). Every action maps to a real
 endpoint and is scoped to your API key's organization. The MCP grants no more access
 than the key already has.
 
-## Tools
+## Workspace tools
 
 One tool per resource, with an `action` argument. Thirteen tools cover forty-five
 operations; the alternative is a tool per operation, and MCP clients degrade badly
@@ -158,21 +177,17 @@ frames; status goes to stderr.
 ## Publishing
 
 This repository is the source of truth for the npm package
-[`keelgrc-mcp`](https://www.npmjs.com/package/keelgrc-mcp). It is published from here via
-npm OIDC **trusted publishing** (`.github/workflows/publish.yml`): GitHub Actions
-authenticates to npm directly, so there is no stored `NPM_TOKEN` and no 2FA code, and
-each release carries build provenance. The first release (`0.1.0`) was a manual
-bootstrap, because trusted publishing can only be enabled for a package that already
-exists.
-
-The one-time trusted-publisher setup (npmjs.com -> the package -> Settings -> Trusted
-Publisher) is documented at the top of the workflow file. To cut a new release:
+[`keelgrc-mcp`](https://www.npmjs.com/package/keelgrc-mcp). It is published from GitLab CI
+through npm **trusted publishing** (the `publish` job in `.gitlab-ci.yml`): npm verifies the
+job's OIDC token, so there is no stored `NPM_TOKEN` and no 2FA code, and each release
+carries provenance. The one-time trusted-publisher setup on npmjs.com is written at the top
+of that file. To cut a new release:
 
 1. Bump `version` in `package.json` (npm rejects re-publishing an existing version).
-   The server reports that same version in its MCP handshake — it reads `package.json`
+   The server reports that same version in its MCP handshake: it reads `package.json`
    rather than carrying a copy, so the two cannot drift.
 2. Commit the regenerated `package-lock.json` in the same change, or `npm ci` fails.
-3. Actions tab -> "Publish keelgrc-mcp" -> Run workflow, or publish a GitHub Release.
+3. Merge to `main`, then start the manual `publish` job on that pipeline.
 
 The publish job is deliberately locked down, because it is the one place in Keel that
 holds an OIDC token able to publish under Keel's name with a provenance attestation:

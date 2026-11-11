@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.10.0
+
+### Added
+
+- Three public crosswalk tools that need no Keel account or API key (D1217 a):
+  `frameworks_list`, `crosswalk_lookup` and `requirement_get`. They answer from Keel's open
+  crosswalk dataset (CC BY 4.0), fetched once from keelgrc.com on first use, and return
+  clause refs with no clause text.
+- `npx keelgrc-mcp` with no `KEEL_API_KEY` now starts with the public tools only, where it
+  used to start with workspace tools that failed on every call.
+- The library entry exports `createPublicMcpServer`, `registerPublicTools` and
+  `publishedDatasetSource`.
+- Every tool carries a `title` and `readOnlyHint`, `destructiveHint`, `idempotentHint` and
+  `openWorldHint` annotations, which the Claude and ChatGPT directories require.
+
+### Changed
+
+- The package's repository and issue links point at GitLab.
+- A GitLab CI pipeline runs the checks on every merge request and publishes to npm through
+  trusted publishing.
+
 ## 0.9.0
 
 Paired with the keelgrc-v1 change that lets `PATCH /api/v1/vendors/{id}` set vendor owners

@@ -29,6 +29,9 @@ function env(name: string): string | undefined {
 const BASE_URL = trimSlashes(env('KEEL_BASE_URL') || 'https://app.keelgrc.com');
 const API_KEY = env('KEEL_API_KEY')?.trim() ?? '';
 
+/** True when the environment carries an API key, so the stdio server registers the workspace tools. */
+export const hasApiKey = API_KEY.length > 0;
+
 /** The origin every request goes to. Exported so the boot banner can print it. */
 export const baseUrl = BASE_URL;
 
