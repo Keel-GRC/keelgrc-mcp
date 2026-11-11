@@ -6,6 +6,11 @@
 #            publishing for GitLab CI/CD: npm verifies this job's OIDC token, so there is
 #            no stored NPM_TOKEN and no one-time code. The release carries provenance.
 #
+# Runner (D1225 c, 2026-11-11): test runs on keel-mac, the project runner on Chris's Mac
+# (Docker, unprivileged), so it uses no GitLab.com compute minutes. It waits in pending while
+# the Mac is asleep or offline. publish stays on GitLab.com runners, because npm provenance
+# needs a GitLab-hosted runner. Fork MR pipelines run in the fork and never reach keel-mac.
+#
 # One-time setup on npmjs.com, desktop browser with your passkey:
 #   npmjs.com -> keelgrc-mcp -> Settings -> Trusted Publisher -> GitLab CI/CD, with
 #   Namespace: ChrisBrock, Project name: keelgrc-mcp, Top-level CI file path: .gitlab-ci.yml,
@@ -44,6 +49,7 @@ variables:
 
 test:
   stage: test
+  tags: [keel-mac]
   script: *checks
 
 publish:
