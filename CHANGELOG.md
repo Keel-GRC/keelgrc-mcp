@@ -21,6 +21,12 @@
 - A GitLab CI pipeline runs the checks on every merge request and publishes to npm through
   trusted publishing.
 
+### Security
+
+- `zod` floor raised to 4.6.6 (GHSA-mrhx-c7xc-m3w5, high), and the lockfile moved past the
+  `body-parser` high advisory and five moderate ones in the MCP SDK's dependency tree. Each
+  stays on its current major.
+
 ## 0.9.0
 
 Paired with the keelgrc-v1 change that lets `PATCH /api/v1/vendors/{id}` set vendor owners
