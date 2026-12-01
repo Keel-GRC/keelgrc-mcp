@@ -2,6 +2,11 @@
 
 ## 0.10.0
 
+### Changed
+
+- Copyright holder, package author and dataset attribution now name NorthStar Systems &
+  Operations, LLC, which owns Keel from 2026-11-18.
+
 ### Added
 
 - Three public crosswalk tools that need no Keel account or API key (D1217 a):

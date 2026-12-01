@@ -45,7 +45,7 @@ export const PUBLIC_TOOL_NAMES = [
 
 export const PUBLIC_DATASET_LICENSE = {
   license: 'CC-BY-4.0',
-  attribution: 'Keel GRC LLC (https://keelgrc.com)',
+  attribution: 'NorthStar Systems & Operations, LLC (https://keelgrc.com)',
   source: 'https://keelgrc.com/open-source/',
 } as const;
 
