@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1
+
+### Changed
+
+- Package author, license and README now name NorthStar Systems & Operations, LLC, Keel's
+  owner. The 0.10.0 tarball on npm was published before that change landed; no code changes.
+
 ## 0.10.0
 
 ### Changed
