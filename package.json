@@ -7,10 +7,10 @@
   "homepage": "https://keelgrc.com/open-source/",
   "repository": {
     "type": "git",
-    "url": "git+https://gitlab.com/ChrisBrock/keelgrc-mcp.git"
+    "url": "git+https://github.com/Keel-GRC/keelgrc-mcp.git"
   },
   "bugs": {
-    "url": "https://gitlab.com/ChrisBrock/keelgrc-mcp/-/issues"
+    "url": "https://github.com/Keel-GRC/keelgrc-mcp/issues"
   },
   "keywords": [
     "mcp",

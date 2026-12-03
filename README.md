@@ -18,7 +18,7 @@ Or connect a remote MCP client to `https://app.keelgrc.com/mcp` (open) or
 
 ## Crosswalk tools (no account)
 
-Three read-only tools answer from Keel's [open crosswalk dataset](https://gitlab.com/ChrisBrock/compliance-crosswalks)
+Three read-only tools answer from Keel's [open crosswalk dataset](https://github.com/Keel-GRC/compliance-crosswalks)
 (CC BY 4.0), fetched from `https://keelgrc.com/open-data/compliance-crosswalks.json` on
 first use.
 
