@@ -203,4 +203,4 @@ fails the job instead of a flag that silences it.
 
 ## License
 
-MIT (c) NorthStar Systems & Operations, LLC. See [LICENSE](./LICENSE).
+MIT (c) NorthStar Systems and Operations, LLC. See [LICENSE](./LICENSE).
