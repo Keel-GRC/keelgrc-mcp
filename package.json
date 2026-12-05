@@ -3,7 +3,7 @@
   "version": "0.10.1",
   "description": "Model Context Protocol server for Keel: look up compliance framework crosswalks with no account, or drive your Keel workspace from Claude, Cursor, or any MCP client.",
   "license": "MIT",
-  "author": "NorthStar Systems & Operations, LLC",
+  "author": "NorthStar Systems and Operations, LLC",
   "homepage": "https://keelgrc.com/open-source/",
   "repository": {
     "type": "git",

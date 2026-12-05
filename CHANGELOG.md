@@ -4,14 +4,14 @@
 
 ### Changed
 
-- Package author, license and README now name NorthStar Systems & Operations, LLC, Keel's
+- Package author, license and README now name NorthStar Systems and Operations, LLC, Keel's
   owner. The 0.10.0 tarball on npm was published before that change landed; no code changes.
 
 ## 0.10.0
 
 ### Changed
 
-- Copyright holder, package author and dataset attribution now name NorthStar Systems &
+- Copyright holder, package author and dataset attribution now name NorthStar Systems and
   Operations, LLC, which owns Keel from 2026-11-18.
 
 ### Added
