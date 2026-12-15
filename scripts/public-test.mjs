@@ -5,10 +5,12 @@
  *
  * What it pins:
  *  - `createPublicMcpServer` offers exactly the three public tools, all read-only;
- *  - the dataset is fetched once, on first use, and a failed fetch is retried;
+ *  - concurrent reads share a fetch, stale answers expire, and a failed fetch is retried;
  *  - crosswalk_lookup, requirement_get and frameworks_list answer from the data, accept
  *    names as well as keys, and return clause refs with no clause text.
  */
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
 import { createPublicMcpServer, fromPublished } from '../dist/server.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -34,6 +36,17 @@ const PUBLISHED = {
   ],
 };
 
+// Generate the same content digest as the public release generator.
+function release(fixture) {
+  const doc = structuredClone(fixture);
+  delete doc.meta.version;
+  doc.meta.controlCount = doc.controls.length;
+  doc.meta.version = 'sha256-' + createHash('sha256').update(JSON.stringify(doc, null, 2) + '\n').digest('hex');
+  return doc;
+}
+const first = structuredClone(PUBLISHED);
+delete first.controls[2].crosswalks.unknown;
+const initial = release(first);
 let fetches = 0;
 let failNext = true;
 const fetchStub = async (url) => {
@@ -42,7 +55,7 @@ const fetchStub = async (url) => {
     failNext = false;
     return new Response('down', { status: 503 });
   }
-  return Response.json(PUBLISHED);
+  return Response.json(initial);
 };
 
 const { publishedDatasetSource } = await import('../dist/server.js');
@@ -93,6 +106,85 @@ try {
   threw = true;
 }
 must('fromPublished refuses an empty dataset', threw);
+
+for (const result of [fl, cw, rg]) {
+  assert.equal(result.json.dataset?.version, initial.meta.version);
+  assert.equal(result.json.dataset.origin, 'published');
+  assert.equal(result.json.dataset.stale, false);
+  assert.ok(Number.isFinite(Date.parse(result.json.dataset.retrievedAt)));
+  assert.equal(result.json.source, 'https://keelgrc.com/open-source/');
+  assert.equal(result.json.license, 'CC-BY-4.0');
+  assert.ok(result.json.attribution.includes('NorthStar'));
+}
+const unversioned = publishedDatasetSource({ fetch: async () => Response.json(first) });
+await assert.rejects(unversioned(), /missing dataset version/);
+const legacy = publishedDatasetSource({ url: 'https://example.com/data', fetch: async () => Response.json(PUBLISHED) });
+const custom = await legacy();
+assert.equal(custom.provenance.origin, 'custom');
+assert.equal(custom.controls.length, PUBLISHED.controls.length);
+assert.equal('unknown' in custom.controls[2].crosswalks, false);
+const hour = 3_600_000;
+let clock = Date.UTC(2026, 0, 1);
+let count = 0;
+let payload = initial;
+const source = publishedDatasetSource({
+  now: () => clock,
+  fetch: async () => { count++; return Response.json(payload); },
+});
+const loaded = await Promise.all([source(), source()]);
+assert.equal(count, 1);
+clock += hour - 1;
+await source();
+assert.equal(count, 1);
+clock++;
+const changed = structuredClone(first);
+changed.controls[0].name = 'Second release';
+payload = release(changed);
+const [updated, concurrent] = await Promise.all([source(), source()]);
+assert.equal(count, 2);
+assert.equal(updated.provenance.version, payload.meta.version);
+assert.equal(updated.controls[0].name, 'Second release');
+assert.deepEqual(updated, concurrent);
+assert.equal(loaded[0].provenance.version, initial.meta.version);
+const savedAt = clock;
+const corrupt = structuredClone(initial);
+corrupt.controls[0].name = 'Unverified';
+for (const invalid of [first, corrupt, release({ ...first, controls: [] }), release(PUBLISHED)]) {
+  clock += hour;
+  payload = invalid;
+  const stale = await source();
+  assert.equal(stale.provenance.stale, true);
+  assert.equal(stale.provenance.retrievedAt, new Date(savedAt).toISOString());
+  assert.equal(stale.provenance.version, updated.provenance.version);
+  assert.equal(stale.controls[0].name, 'Second release');
+}
+// The stale marker and the hard cutoff must reach actual MCP responses too.
+const fallbackServer = createPublicMcpServer({ version: '0.0.0-test', dataset: source });
+const [caller, responder] = InMemoryTransport.createLinkedPair();
+const reader = new Client({ name: 'fallback-test', version: '1.0.0' });
+await fallbackServer.connect(responder);
+await reader.connect(caller);
+const list = () => reader.callTool({ name: 'frameworks_list', arguments: {} });
+const warning = JSON.parse((await list()).content[0].text);
+assert.equal(warning.dataset.stale, true);
+assert.equal(warning.dataset.version, updated.provenance.version);
+clock = savedAt + 24 * hour;
+assert.equal((await list()).isError, true);
+await reader.close();
+await fallbackServer.close();
+await assert.rejects(source(), /unavailable/i);
+payload = initial;
+assert.equal((await source()).provenance.stale, false);
+let timedOut = false;
+const timed = publishedDatasetSource({
+  timeoutMs: 10,
+  fetch: async (_, { signal }) => new Promise((_, reject) => {
+    signal.addEventListener('abort', () => { timedOut = true; reject(signal.reason); });
+  }),
+});
+await assert.rejects(timed(), /timeout|timed out/i);
+assert.equal(timedOut, true);
+console.log('PASS  version, refresh, invalid payloads, stale deadline, concurrency, timeout and recovery');
 
 if (failed) {
   console.error(`\n${failed} check(s) failed`);
