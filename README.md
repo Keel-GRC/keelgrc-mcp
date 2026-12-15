@@ -20,7 +20,22 @@ Or connect a remote MCP client to `https://app.keelgrc.com/mcp` (open) or
 
 Three read-only tools answer from Keel's [open crosswalk dataset](https://github.com/Keel-GRC/compliance-crosswalks)
 (CC BY 4.0), fetched from `https://keelgrc.com/open-data/compliance-crosswalks.json` on
-first use.
+first use. Each successful answer includes a `dataset` object. Its `version` is the
+published content digest, `retrievedAt` is the UTC time this process loaded it,
+and `origin` is `published`. Compare versions for equality. They do not sort by date.
+
+Releases follow control-library edits. To pick up changes without polling idle clients,
+the first request after an hour refreshes the snapshot. Concurrent requests share
+one refresh. If the five-second request times out or validation fails, the tool
+can return the previous snapshot with `stale: true` until it is 24 hours old.
+At that age, or without a valid snapshot, the tool reports an error. The next
+call retries. A fresh load records retrieval time, not publication time.
+
+The default source requires a matching release digest and control count.
+Custom URLs use `origin: custom` and a digest of the parsed tool data, independent
+of any third-party version scheme. For in-memory fixtures, the existing
+`fromPublished` adapter and `dataset` callback
+remain available. Tools omit provenance when the callback supplies none.
 
 | Tool | Answers |
 |------|---------|

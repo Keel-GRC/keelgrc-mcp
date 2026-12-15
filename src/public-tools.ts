@@ -26,6 +26,13 @@ export interface CrosswalkControl {
 }
 
 export interface CrosswalkDataset {
+  /** Optional so existing callers that supply their own datasets still work. */
+  provenance?: {
+    origin: 'published' | 'hosted-catalog' | 'custom';
+    version: string;
+    retrievedAt: string;
+    stale: boolean;
+  };
   frameworks: Array<{ key: string; name: string }>;
   controls: CrosswalkControl[];
 }
@@ -134,6 +141,7 @@ export function registerPublicTools(
             url: `${site}/frameworks/${f.key}/`,
           })),
           ...PUBLIC_DATASET_LICENSE,
+          ...(data.provenance ? { dataset: data.provenance } : {}),
         });
       }),
   );
@@ -183,6 +191,7 @@ export function registerPublicTools(
           page: controls.length > 0 ? `${site}/crosswalk/${pair}/` : null,
           onYourProgram,
           ...PUBLIC_DATASET_LICENSE,
+          ...(data.provenance ? { dataset: data.provenance } : {}),
         });
       }),
   );
@@ -238,6 +247,7 @@ export function registerPublicTools(
           frameworkPage: `${site}/frameworks/${f.key}/`,
           onYourProgram,
           ...PUBLIC_DATASET_LICENSE,
+          ...(data.provenance ? { dataset: data.provenance } : {}),
         });
       }),
   );
